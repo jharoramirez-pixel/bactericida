@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BIOMA Lab · Simulador de Formulación Antiséptica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,400&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a1310;--bg2:#0d1a15;
+  --panel:rgba(22,38,32,0.55);--panel-solid:#142219;
+  --line:rgba(120,180,150,0.14);--line2:rgba(120,180,150,0.28);
+  --txt:#e7f0ea;--txt-dim:#90a89c;--txt-faint:#5e7468;
+  --lime:#aef25b;--lime-dim:#7fb83e;--cyan:#4fd1c8;
+  --amber:#f2b84b;--red:#ff6b5e;--gold:#e0a83a;--blue:#7dd3fc;
+  --mono:'IBM Plex Mono',monospace;--disp:'Fraunces',serif;--body:'Archivo',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--body);background:var(--bg);color:var(--txt);line-height:1.5;min-height:100vh;
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(80,160,110,0.10), transparent 45%),
+    radial-gradient(circle at 90% 15%, rgba(60,180,170,0.08), transparent 40%),
+    repeating-linear-gradient(0deg, transparent 0 39px, rgba(120,180,150,0.025) 39px 40px),
+    repeating-linear-gradient(90deg, transparent 0 39px, rgba(120,180,150,0.025) 39px 40px);}
+.wrap{max-width:1480px;margin:0 auto;padding:28px 22px 60px}
+
+header{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:18px;
+  border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:24px;}
+.brand{display:flex;align-items:center;gap:16px}
+.logo{width:52px;height:52px;border-radius:14px;flex-shrink:0;position:relative;
+  background:radial-gradient(circle at 35% 30%, #1b3a2b, #0c1d15);border:1px solid var(--line2);
+  display:grid;place-items:center;overflow:hidden;}
+.logo::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 50%, transparent 22%, rgba(174,242,91,0.12) 23% 24%, transparent 25%),
+    radial-gradient(circle at 30% 65%, rgba(174,242,91,0.5) 8%, transparent 9%),
+    radial-gradient(circle at 68% 40%, rgba(79,209,200,0.5) 6%, transparent 7%),
+    radial-gradient(circle at 60% 72%, rgba(224,168,58,0.5) 5%, transparent 6%);}
+.logo span{font-family:var(--disp);font-size:26px;color:var(--lime);z-index:2;font-weight:600}
+h1{font-family:var(--disp);font-weight:500;font-size:30px;letter-spacing:-0.02em;line-height:1}
+h1 i{font-style:italic;color:var(--lime)}
+.subtitle{font-size:12.5px;color:var(--txt-dim);font-family:var(--mono);margin-top:6px;letter-spacing:0.02em}
+.badge{font-family:var(--mono);font-size:11px;color:var(--cyan);border:1px solid var(--line2);
+  border-radius:999px;padding:7px 14px;background:rgba(79,209,200,0.06);white-space:nowrap;}
+.badge b{color:var(--lime)}
+
+.grid{display:grid;grid-template-columns:340px 1fr 300px;gap:20px;align-items:start}
+@media(max-width:1180px){.grid{grid-template-columns:1fr 1fr;}.sim-col{grid-column:1/-1;order:-1}}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(12px);padding:20px;}
+.panel+.panel{margin-top:18px}
+.panel-title{font-family:var(--mono);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;
+  color:var(--txt-faint);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.panel-title::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--lime);box-shadow:0 0 8px var(--lime)}
+
+.comp{padding:12px 0;border-bottom:1px solid var(--line)}
+.comp:last-child{border-bottom:none;padding-bottom:0}
+.comp-head{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 3px rgba(255,255,255,0.04)}
+.comp-name{font-size:13.5px;font-weight:600;flex:1;line-height:1.25}
+.comp-sub{font-size:10.5px;color:var(--txt-faint);font-family:var(--mono)}
+.info-btn{width:18px;height:18px;border-radius:50%;border:1px solid var(--line2);background:none;
+  color:var(--txt-dim);font-size:11px;cursor:pointer;flex-shrink:0;font-family:var(--disp);font-style:italic;transition:.2s;line-height:1;}
+.info-btn:hover{color:var(--lime);border-color:var(--lime)}
+.slider-row{display:flex;align-items:center;gap:12px}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:5px;border-radius:5px;
+  background:rgba(120,180,150,0.18);outline:none;cursor:pointer;}
+input[type=range]:disabled{opacity:.35;cursor:not-allowed}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+  background:var(--lime);box-shadow:0 0 10px rgba(174,242,91,0.6);cursor:grab;border:2px solid var(--bg);}
+input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:var(--lime);
+  border:2px solid var(--bg);box-shadow:0 0 10px rgba(174,242,91,0.6);cursor:grab;}
+.val{font-family:var(--mono);font-size:13px;color:var(--lime);min-width:62px;text-align:right;font-weight:500}
+.val small{color:var(--txt-faint);font-size:10px}
+.sci{display:none;margin-top:10px;font-size:11.5px;line-height:1.55;color:var(--txt-dim);
+  background:rgba(0,0,0,0.22);border-left:2px solid var(--lime-dim);padding:9px 11px;border-radius:0 8px 8px 0;}
+.sci.open{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(-3px)}to{opacity:1}}
+.opt-label{font-family:var(--mono);font-size:10px;letter-spacing:0.12em;color:var(--txt-faint);
+  text-transform:uppercase;margin:16px 0 4px;padding-top:12px;border-top:1px dashed var(--line2)}
+
+.actions{display:flex;gap:9px;margin-top:18px;flex-wrap:wrap}
+button.act{flex:1;min-width:120px;font-family:var(--body);font-weight:600;font-size:12.5px;border:none;
+  border-radius:11px;padding:12px;cursor:pointer;transition:.18s;}
+.btn-apply{background:var(--lime);color:#0a1310}
+.btn-apply:hover{filter:brightness(1.1);box-shadow:0 4px 20px rgba(174,242,91,0.3)}
+.btn-reset{background:rgba(120,180,150,0.12);color:var(--txt);border:1px solid var(--line2)}
+.btn-reset:hover{background:rgba(120,180,150,0.2)}
+.btn-rx{font-family:var(--body);font-weight:600;font-size:12px;border-radius:11px;padding:11px;cursor:pointer;
+  border:1px solid rgba(79,209,200,0.3);background:rgba(79,209,200,0.1);color:var(--cyan);width:100%;margin-top:9px;transition:.18s}
+.btn-rx:hover{background:rgba(79,209,200,0.2)}
+.btn-rx.gel{border-color:rgba(242,184,75,0.3);background:rgba(242,184,75,0.08);color:var(--amber)}
+.btn-rx.gel:hover{background:rgba(242,184,75,0.16)}
+.btn-rx.visc{border-color:rgba(94,234,212,0.3);background:rgba(94,234,212,0.08);color:#5eead4}
+.btn-rx.visc:hover{background:rgba(94,234,212,0.16)}
+
+/* segmented mode */
+.seg{display:flex;background:rgba(0,0,0,0.25);border:1px solid var(--line2);border-radius:13px;padding:4px;gap:4px;margin-bottom:16px}
+.seg button{flex:1;border:none;background:none;color:var(--txt-dim);font-family:var(--body);font-weight:600;
+  font-size:12.5px;padding:10px 8px;border-radius:9px;cursor:pointer;transition:.18s;line-height:1.2}
+.seg button small{display:block;font-family:var(--mono);font-size:9.5px;font-weight:400;opacity:.7;margin-top:3px}
+.seg button.on{background:var(--lime);color:#0a1310}
+.seg button.on small{opacity:.85}
+
+/* usage panel */
+.use-row{margin-bottom:14px}
+.use-row:last-child{margin-bottom:0}
+.use-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+.use-label{font-size:12.5px;font-weight:600}
+.use-label small{font-weight:400;color:var(--txt-faint);font-family:var(--mono);font-size:10px;display:block}
+.use-val{font-family:var(--mono);font-size:13px;color:var(--lime)}
+.toggle{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.toggle .tg{width:40px;height:22px;border-radius:999px;background:rgba(120,180,150,0.2);position:relative;transition:.2s;flex-shrink:0}
+.toggle .tg::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--txt-dim);transition:.2s}
+.toggle.on .tg{background:var(--lime)}
+.toggle.on .tg::after{left:20px;background:#0a1310}
+.use-row.disabled{opacity:.35;pointer-events:none}
+
+/* simulation */
+.sim-col{display:flex;flex-direction:column;gap:16px}
+.stage-wrap{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line2);
+  background:#1a0f08;box-shadow:inset 0 0 60px rgba(0,0,0,0.5);aspect-ratio:1/0.78;}
+canvas{display:block;width:100%;height:100%}
+.scope-label{position:absolute;top:12px;left:14px;font-family:var(--mono);font-size:10px;color:rgba(255,255,255,0.55);
+  letter-spacing:0.1em;z-index:3;text-shadow:0 1px 3px rgba(0,0,0,0.8);}
+.scope-label b{color:var(--lime)}
+.mag{position:absolute;top:12px;right:14px;font-family:var(--mono);font-size:10px;color:rgba(255,255,255,0.55);z-index:3;
+  text-shadow:0 1px 3px rgba(0,0,0,0.8);border:1px solid rgba(255,255,255,0.2);padding:3px 8px;border-radius:6px;}
+.kill-overlay{position:absolute;bottom:0;left:0;right:0;padding:14px 16px;z-index:3;
+  background:linear-gradient(transparent, rgba(8,16,12,0.92));display:flex;align-items:flex-end;justify-content:space-between;gap:14px;}
+.kill-num{font-family:var(--disp);font-size:44px;line-height:0.9;font-weight:500}
+.kill-num small{font-family:var(--mono);font-size:12px;color:var(--txt-dim);display:block;font-weight:400;margin-top:3px}
+.legend{display:flex;flex-direction:column;gap:5px;font-size:10.5px}
+.legend-item{display:flex;align-items:center;gap:7px;font-family:var(--mono);color:rgba(255,255,255,0.8)}
+.legend-item .lg-dot{width:9px;height:9px;border-radius:50%}
+.legend-item span{min-width:24px;text-align:right;color:var(--lime)}
+
+.metric{margin-bottom:15px}.metric:last-child{margin-bottom:0}
+.metric-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.metric-label{font-size:12px;color:var(--txt-dim)}
+.metric-val{font-family:var(--mono);font-size:14px;font-weight:600}
+.bar{height:7px;border-radius:7px;background:rgba(120,180,150,0.14);overflow:hidden;position:relative}
+.bar-fill{height:100%;border-radius:7px;transition:width .5s cubic-bezier(.2,.8,.2,1),background .3s}
+.bar.band::after{content:"";position:absolute;top:-2px;bottom:-2px;left:60%;width:20%;
+  background:rgba(174,242,91,0.12);border-left:1px dashed var(--lime-dim);border-right:1px dashed var(--lime-dim);}
+.metric-note{font-size:10.5px;font-family:var(--mono);color:var(--txt-faint);margin-top:5px}
+.chip{display:inline-block;font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:6px;margin-top:6px;}
+.chip.ok{background:rgba(174,242,91,0.14);color:var(--lime)}
+.chip.bad{background:rgba(255,107,94,0.14);color:var(--red)}
+
+.reco-panel{margin-top:22px}
+.reco-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.reco-avatar{width:42px;height:42px;border-radius:12px;flex-shrink:0;position:relative;
+  background:linear-gradient(135deg,#1b3a2b,#0c1d15);border:1px solid var(--line2);
+  display:grid;place-items:center;font-family:var(--disp);font-size:20px;color:var(--lime);}
+.reco-avatar::before{content:"";position:absolute;inset:-3px;border-radius:14px;
+  background:conic-gradient(from 0deg,var(--lime),var(--cyan),var(--lime));z-index:-1;opacity:.4;filter:blur(6px);animation:spin 6s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.reco-name{font-family:var(--disp);font-size:17px;font-weight:500}
+.reco-role{font-family:var(--mono);font-size:10.5px;color:var(--txt-faint);letter-spacing:0.05em}
+.reco-list{display:grid;gap:11px;grid-template-columns:1fr 1fr}
+@media(max-width:760px){.reco-list{grid-template-columns:1fr}}
+.reco{display:flex;gap:11px;padding:13px 15px;border-radius:13px;font-size:13px;line-height:1.5;
+  border:1px solid var(--line);background:rgba(0,0,0,0.18);animation:fade .3s ease;}
+.reco-icon{font-family:var(--mono);font-weight:600;flex-shrink:0;width:22px;height:22px;border-radius:7px;
+  display:grid;place-items:center;font-size:13px}
+.reco.ok{border-color:rgba(174,242,91,0.25)}.reco.ok .reco-icon{background:rgba(174,242,91,0.16);color:var(--lime)}
+.reco.warn{border-color:rgba(242,184,75,0.25)}.reco.warn .reco-icon{background:rgba(242,184,75,0.16);color:var(--amber)}
+.reco.bad{border-color:rgba(255,107,94,0.28)}.reco.bad .reco-icon{background:rgba(255,107,94,0.16);color:var(--red)}
+.reco.info{border-color:rgba(125,211,252,0.28)}.reco.info .reco-icon{background:rgba(125,211,252,0.16);color:var(--blue)}
+.reco b{color:var(--txt)}
+
+.disclaimer{font-family:var(--mono);font-size:10.5px;color:var(--txt-faint);margin-top:22px;text-align:center;
+  line-height:1.7;border-top:1px solid var(--line);padding-top:18px}
+.disclaimer b{color:var(--txt-dim)}
+.tag{font-family:var(--mono);font-size:9.5px;padding:2px 6px;border-radius:5px;background:rgba(120,180,150,0.1);color:var(--txt-dim);margin-left:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo"><span>β</span></div>
+      <div>
+        <h1>BIOMA <i>Lab</i></h1>
+        <div class="subtitle">simulador de formulación antiséptica · reducción microbiana por aplicación</div>
+      </div>
+    </div>
+    <div class="badge" id="modeBadge">Modo: <b>lavado en espuma</b></div>
+  </header>
+
+  <div class="grid">
+
+    <!-- ====== CONTROLES ====== -->
+    <div>
+      <div class="panel">
+        <div class="panel-title">Formulación · componentes</div>
+        <div id="components"></div>
+        <div class="opt-label">Aditivos sugeridos</div>
+        <div id="optionals"></div>
+        <div class="actions">
+          <button class="act btn-apply" id="applyBtn">▸ Lavar manos</button>
+          <button class="act btn-reset" id="resetBtn">↺ Recultivar</button>
+        </div>
+        <button class="btn-rx" id="rxWash">✦ Receta lavado suave · &gt;99% · apto niños</button>
+        <button class="btn-rx visc" id="rxVisc">⬡ Receta jabón viscoso · BAC 0.13% · antibacterial</button>
+        <button class="btn-rx gel" id="rxGel">⚗ Receta gel sanitizante · 70% sin enjuague</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Uso por aplicación</div>
+        <div class="use-row">
+          <div class="use-top"><div class="use-label">Producto dispensado<small>≈0.5 mL líquido por bombeo</small></div><div class="use-val" id="pumpVal">1 bombeo</div></div>
+          <input type="range" id="pumps" min="1" max="4" step="1" value="1">
+        </div>
+        <div class="use-row" id="scrubRow">
+          <div class="use-top"><div class="use-label">Tiempo de frotado<small>el frotado despega la flora</small></div><div class="use-val" id="scrubVal">25 s</div></div>
+          <input type="range" id="scrub" min="0" max="40" step="1" value="25">
+        </div>
+        <div class="use-row" id="rinseRow">
+          <label class="toggle on" id="rinseToggle"><span class="tg"></span><div class="use-label" style="margin:0">Enjuague con agua<small>arrastra los microbios despegados</small></div></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== SIMULACIÓN ====== -->
+    <div class="sim-col">
+      <div class="seg" id="modeSeg">
+        <button class="on" data-mode="wash">Lavado en espuma<small>jabón · agua · enjuague</small></button>
+        <button data-mode="visc">Jabón viscoso<small>BAC · cuaternario</small></button>
+        <button data-mode="leaveon">Gel sin enjuague<small>alcohol · evapora</small></button>
+      </div>
+      <div class="stage-wrap">
+        <div class="scope-label">EPIDERMIS · <b id="liveCount">—</b> ufc visibles</div>
+        <div class="mag">400×</div>
+        <canvas id="stage"></canvas>
+        <div class="kill-overlay">
+          <div><div class="kill-num" id="killNum" style="color:var(--txt-dim)">—<small>reducción microbiana</small></div></div>
+          <div class="legend" id="legend"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== MÉTRICAS ====== -->
+    <div class="panel">
+      <div class="panel-title">Lectura del lote</div>
+      <div class="metric">
+        <div class="metric-top"><span class="metric-label">Reducción microbiana<span class="tag">por uso</span></span><span class="metric-val" id="effVal">—</span></div>
+        <div class="bar"><div class="bar-fill" id="effBar"></div></div>
+        <div class="metric-note" id="effNote"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-top"><span class="metric-label">Apto para menores</span><span class="metric-val" id="kidVal">—</span></div>
+        <div class="bar"><div class="bar-fill" id="kidBar"></div></div>
+      </div>
+      <div class="metric">
+        <div class="metric-top"><span class="metric-label">Cuidado de la piel<span class="tag">no reseca</span></span><span class="metric-val" id="skinVal">—</span></div>
+        <div class="bar"><div class="bar-fill" id="skinBar"></div></div>
+      </div>
+      <div class="metric">
+        <div class="metric-top"><span class="metric-label">Aroma</span><span class="metric-val" id="aromaVal">—</span></div>
+        <div class="bar"><div class="bar-fill" id="aromaBar"></div></div>
+      </div>
+      <div class="metric">
+        <div class="metric-top"><span class="metric-label">Consistencia<span class="tag">cP</span></span><span class="metric-val" id="viscVal">—</span></div>
+        <div class="bar"><div class="bar-fill" id="viscBar"></div></div>
+        <div id="foamChip"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-top"><span class="metric-label">Alcohol final<span class="tag">v/v</span></span><span class="metric-val" id="alcVal">—</span></div>
+        <div class="bar band"><div class="bar-fill" id="alcBar"></div></div>
+      </div>
+      <div class="metric">
+        <div class="metric-top"><span class="metric-label">Volumen del lote</span><span class="metric-val" id="totVal">—</span></div>
+        <div class="metric-note" id="ratioNote"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel reco-panel">
+    <div class="reco-head">
+      <div class="reco-avatar">β</div>
+      <div>
+        <div class="reco-name">Asistente de formulación</div>
+        <div class="reco-role">microbiología aplicada · análisis en tiempo real</div>
+      </div>
+    </div>
+    <div class="reco-list" id="recoList"></div>
+  </div>
+
+  <div class="disclaimer">
+    <b>Simulación educativa.</b> Modela tendencias según literatura: arrastre mecánico del lavado (reducción log de flora transitoria) y curva de eficacia del isopropanol en geles.<br>
+    No sustituye validación de laboratorio. No formules antisépticos de uso clínico sin control profesional.
+  </div>
+</div>
+
+<script>
+/* ===== COMPONENTES (mL) ===== */
+const COMP={
+  peroxido:{name:"Peróxido de hidrógeno",sub:"agua oxigenada · 3%",color:"#a78bfa",vol:0,max:120,conc:0.03,
+    sci:"Oxidante. En sanitizantes solo se usa a ~0.125% final, para destruir esporas dentro del producto, no como germicida de piel. A 3% irrita con uso repetido. En un jabón de enjuague casi no aporta."},
+  alcohol:{name:"Alcohol isopropílico",sub:"isopropanol · 91%",color:"#4fd1c8",vol:0,max:120,conc:0.91,
+    sci:"En gel SIN enjuague es el verdadero germicida (óptimo 60–80%, y 70% mata mejor que 91%). Pero reseca, huele fuerte y NO es apto para niños. En un jabón de enjuague no hace falta: el arrastre con agua hace el trabajo."},
+  aloeDrink:{name:"Bebida de aloe vera",sub:"de consumo · con azúcar",color:"#8bd450",vol:0,max:120,conc:0,sugar:0.05,humect:0.3,
+    sci:"~99% agua + azúcares. El azúcar deja residuo pegajoso, alimenta bacterias y resta espuma. Mejor sustituirla por agua destilada + gel de aloe cosmético (sin azúcar)."},
+  jabon:{name:"Jabón líquido cítrico",sub:"surfactante + aroma",color:"#86efac",vol:14,max:80,conc:0,surf:1,scent:3,
+    sci:"El motor del lavado de enjuague: sus surfactantes despegan microbios, grasa y suciedad para que el agua los arrastre. Aporta espuma y aroma. En exceso reseca."},
+  bac:{name:"Cloruro de benzalconio",sub:"cuaternario · sol. 10%",color:"#5eead4",vol:0,max:6,bacConc:0.10,surf:0.3,
+    sci:"El germicida real del jabón viscoso antibacterial. Es un amonio cuaternario: a 0.13% final (norma OTC) mata bacterias POR CONTACTO, sin alcohol y sin resecar — por eso se usa en sanitizantes «sin alcohol» aptos para niños. Es catiónico: no lo combines con surfactantes aniónicos fuertes porque se neutraliza. Con esta solución al 10%, ≈1.3 mL por cada 100 mL dan el 0.13%."},
+  cetrimonium:{name:"Cloruro de cetrimonio",sub:"acondicionador catiónico",color:"#a3e635",vol:0,max:8,conc:0,surf:0.45,humect:0.4,kidsoft:0.3,antimic:0.4,
+    sci:"Tensioactivo catiónico acondicionador: limpia con suavidad y deja la piel sedosa. Es compatible con el BAC (ambos catiónicos) y aporta un poco de poder germicida adicional."},
+  betaina:{name:"Cocamidopropil betaína",sub:"+ óxido de lauramidopropilamina",color:"#86efac",vol:0,max:14,conc:0,surf:0.9,kidsoft:0.5,
+    sci:"Co-tensioactivos anfóteros muy suaves. Generan la espuma cremosa al frotar y arrastran grasa y suciedad sin irritar. Son la limpieza «amable» del jabón viscoso y son aptos para niños."}
+};
+const OPT={
+  agua:{name:"Agua destilada",sub:"diluyente · vehículo",color:"#7dd3fc",vol:78,max:120,conc:0,
+    sci:"Vehículo principal del jabón en espuma: lleva la mezcla a una viscosidad líquida que el dispensador convierte en espuma. También ajusta el alcohol al rango óptimo si haces gel."},
+  glicerina:{name:"Glicerina",sub:"humectante · OMS 1.45%",color:"#fcd34d",vol:2.5,max:20,conc:0,humect:2.2,visc:1.2,
+    sci:"Humectante que retiene agua en la piel y evita el resecamiento del jabón/alcohol. Suave, apta para niños. En exceso sube viscosidad y resta espuma."},
+  aloeGel:{name:"Aloe vera gel cosmético",sub:"humectante sin azúcar",color:"#34d399",vol:4,max:40,conc:0,humect:1,visc:4,
+    sci:"Hidrata y calma sin azúcar ni pegajosidad (mejor que la bebida). Espesa la mezcla: en exceso deja de ser espumable."},
+  aceite:{name:"Aceite esencial cítrico",sub:"fragancia · 0.1–0.5%",color:"#fb923c",vol:0.5,max:6,conc:0,scent:16,
+    sci:"Aroma potente en dosis mínimas. Algún efecto antimicrobiano leve. Ojo: los cítricos pueden ser fotosensibilizantes y alergénicos. 0.1–0.5% basta."},
+  arbolTe:{name:"Aceite de árbol de té",sub:"antimicrobiano · ≤1%",color:"#22d3a6",vol:0.5,max:3,conc:0,scent:5,antimic:1,irritant:1,
+    sci:"Antimicrobiano botánico real (Melaleuca): suma poder germicida SIN alcohol. Aroma herbal-fresco. Mantener por debajo de 1% para no irritar; en niños pequeños usar con prudencia."},
+  pantenol:{name:"Pantenol (provit. B5)",sub:"repara y suaviza piel",color:"#f0abfc",vol:0.4,max:8,conc:0,humect:1.6,kidsoft:1,
+    sci:"Provitamina B5: penetra y mejora hidratación, elasticidad y reparación de la piel. Muy suave, ideal para fórmulas aptas para niños. Sin aroma ni efecto en la espuma."},
+  sal:{name:"Cloruro de sodio (sal)",sub:"ajuste de viscosidad",color:"#cbd5e1",vol:0,max:4,conc:0,salt:1,
+    sci:"Cloruro de sodio: espesa el jabón al interactuar con los tensioactivos (la «curva de sal»). Da el cuerpo viscoso característico del jabón no espumoso. Sin tensioactivos casi no espesa; en exceso puede picar y, pasado el punto óptimo, vuelve a adelgazar la mezcla."},
+  acidoCitrico:{name:"Ácido cítrico",sub:"regulador de pH",color:"#fde047",vol:0,max:2,conc:0,ph:1,
+    sci:"Ajusta el pH al rango de la piel (~5.5). No mata microbios ni hace espuma, pero mejora la tolerancia cutánea y la estabilidad del producto. Una pizca basta."},
+  edta:{name:"Tetrasodio EDTA",sub:"quelante · agua dura",color:"#94a3b8",vol:0,max:1,conc:0,chelate:1,
+    sci:"Quelante: secuestra el calcio y magnesio del agua dura para que los tensioactivos y el BAC trabajen mejor, y previene la degradación del producto. Dosis mínima basta (0.05–0.2%)."},
+  fragancia:{name:"Fragancia cítrica",sub:"aroma sintético",color:"#fb923c",vol:0,max:2,conc:0,scent:80,
+    sci:"Fragancia sintética: aporta el aroma cítrico característico con muy poco volumen. Puede ser alérgeno en personas sensibles; mantenerla baja (0.1–0.5%)."},
+  colorante:{name:"Colorantes (Yellow 5, Green 3)",sub:"tinte · solo estético",color:"#4ade80",vol:0,max:1,conc:0,
+    sci:"Solo dan el color verde traslúcido característico. NO tienen ningún efecto sobre la limpieza, la eficacia germicida ni el cuidado de la piel: son puramente estéticos (por eso no mueven ninguna métrica)."}
+};
+
+/* ===== ESPECIES ===== */
+const SPECIES={
+  epi:{name:"S. epidermidis",desc:"comensal · inofensiva",color:"#e8e2cf",shape:"coccus",resist:1.00,n:38},
+  aureus:{name:"S. aureus",desc:"Gram+ · potencial patógeno",color:"#e0a83a",shape:"coccus",resist:0.97,n:22},
+  micro:{name:"M. luteus",desc:"tétradas · pigmentada",color:"#f0d84a",shape:"coccus",resist:0.92,n:14},
+  acnes:{name:"C. acnes",desc:"poros · ligada al acné",color:"#d98c7a",shape:"rod",resist:0.80,n:12}
+};
+
+let mode='wash';
+const use={pumps:1,scrub:25,rinse:true};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function alcoholKill(p){
+  if(p<=8)return 0.02;
+  if(p<60)return 0.05+(p-8)/52*0.80;
+  if(p<=80)return 0.85+(p-60)/20*0.12;
+  return Math.max(0.80,0.97-(p-80)/20*0.10);
+}
+/* Curva del amonio cuaternario (BAC): germicida de contacto, óptimo ≈0.13% */
+function bacKill(p){
+  if(p<=0.01)return 0;
+  if(p<0.13)return 0.05+(p-0.01)/0.12*0.82;   // ramp hasta ~0.87 en 0.13%
+  return Math.min(0.96,0.87+(p-0.13)/0.20*0.09);
+}
+
+/* ===== EFICACIA (reducción microbiana por aplicación) ===== */
+/* Modelo unificado: supervivencia = (1-arrastre mecánico) × (1-muerte química).
+   El quat (BAC), el alcohol, el árbol de té y el peróxido matan por química;
+   el surfactante + frotado + enjuague arrastran mecánicamente. */
+function efficacy(m){
+  // --- componentes químicos de contacto ---
+  let bacEff=bacKill(m.bacF);
+  bacEff=Math.min(0.97, bacEff*(1+clamp(m.chelatePct/0.2,0,1)*0.06)); // EDTA ayuda en agua dura
+  bacEff=Math.min(0.97, bacEff+clamp(m.antimic/8,0,1)*0.04);          // sinergia catiónica (cetrimonio)
+  const teaEff=clamp(m.teaPct/1,0,1)*0.45;
+  const perEff=clamp(m.perF/0.5,0,1)*0.10;
+
+  if(mode==='leaveon'){
+    // gel sin enjuague: el alcohol es el germicida principal; el BAC permite un sanitizante SIN alcohol
+    const alc=alcoholKill(m.alcF);
+    const coverage=clamp(use.pumps/2,0,1);
+    let surv=(1-alc)*(1-bacEff)*(1-teaEff)*(1-perEff);
+    let kill=(1-surv)*(0.6+0.4*coverage);
+    return clamp(kill,0,0.999);
+  }
+
+  // --- modos de enjuague (espuma o viscoso): arrastre mecánico ---
+  const surfAdq=clamp(m.surfPct/3,0,1);
+  let logRed=surfAdq*(0.40+1.90*(1-Math.exp(-use.scrub/12)));
+  logRed+=use.rinse?0.6:0;
+  const lather=clamp(use.pumps/1,0,1);
+  logRed*=(0.5+0.5*lather);
+  if(!use.rinse)logRed*=0.45;
+  const mechFrac=1-Math.pow(10,-logRed);
+
+  // --- muerte química durante el contacto (el frotado aumenta el tiempo de contacto) ---
+  const contact=clamp(use.scrub/15,0.3,1);
+  const alcContact=clamp(m.alcF/60,0,1)*0.4;
+  const chemFrac=1-(1-bacEff*contact)*(1-teaEff)*(1-perEff)*(1-alcContact);
+
+  // combinar mecánico + químico
+  const surv=(1-mechFrac)*(1-chemFrac);
+  return clamp(1-surv,0,0.999);
+}
+
+/* ===== MÉTRICAS DE COMPOSICIÓN ===== */
+function comp(){
+  const all={...COMP,...OPT};
+  let total=0,alcP=0,perP=0,bacP=0,sugar=0,surf=0,scent=0,humect=0,viscAdd=0,salt=0,chelate=0,phbuf=0,antimic=0,kidsoft=0,irritant=0;
+  for(const k in all){const c=all[k],v=c.vol;total+=v;
+    if(c.conc===0.91)alcP+=v*0.91; if(c.conc===0.03)perP+=v*0.03; if(c.bacConc)bacP+=v*c.bacConc;
+    if(c.sugar)sugar+=v*c.sugar; if(c.surf)surf+=v*c.surf; if(c.scent)scent+=v*c.scent;
+    if(c.humect)humect+=v*c.humect; if(c.visc)viscAdd+=v*c.visc;
+    if(c.salt)salt+=v*c.salt; if(c.chelate)chelate+=v*c.chelate; if(c.ph)phbuf+=v*c.ph;
+    if(c.antimic)antimic+=v*c.antimic; if(c.kidsoft)kidsoft+=v*c.kidsoft; if(c.irritant)irritant+=v;}
+  total=total||1;
+  const alcF=alcP/total*100, perF=perP/total*100, bacF=bacP/total*100, sugarPct=sugar/total*100, surfPct=surf/total*100;
+  const teaPct=OPT.arbolTe.vol/total*100, aceitePct=OPT.aceite.vol/total*100;
+  const saltPct=salt/total*100, chelatePct=chelate/total*100, phPct=phbuf/total*100;
+  const humScaled=clamp(humect/total*100*7,0,34);
+  // la sal espesa SOLO en presencia de tensioactivos (curva de sal); sin surfactante apenas espesa
+  const saltVisc=(surfPct>0?clamp(saltPct,0,3.5)*7:saltPct*1.5);
+  const visc=2+viscAdd/total*100+sugarPct*0.6+saltVisc;
+  const foamReady=(visc<22)&&surf>0;
+  const foamScore=surf>0?clamp(100*(1-clamp((visc-4)/26,0,1)),0,100):0;
+
+  let aroma=28+clamp(scent/total*100,0,55)-clamp(alcF-50,0,40)*0.5-clamp(perF*6,0,16)-clamp(sugarPct-3,0,6)*2;
+  aroma=clamp(aroma,0,100);
+
+  let skin=92 - clamp(alcF-30,0,60)*0.9 - clamp(surfPct-5,0,15)*1.1 - clamp(perF,0,5)*6 - clamp(teaPct-1,0,2)*8
+    - clamp(bacF-0.13,0,0.4)*45 - clamp(saltPct-2.5,0,2)*5 + humScaled + clamp(kidsoft,0,6) + clamp(phPct*3,0,4);
+  skin=clamp(skin,0,100);
+
+  let kid=100 - clamp(alcF,0,90)*0.95 - clamp(perF*30,0,45) - clamp((teaPct-1),0,2)*22 - clamp(aceitePct-0.6,0,1.5)*14
+    - clamp(bacF-0.2,0,0.4)*55 + clamp(kidsoft*2,0,10);
+  kid=clamp(kid,0,100);
+
+  return {total,alcF,perF,bacF,sugarPct,surfPct,teaPct,saltPct,chelatePct,phPct,visc,foamReady,foamScore,aroma,skin,kid,antimic};
+}
+
+/* ===== UI: sliders ===== */
+function buildSliders(obj,cont){
+  cont.innerHTML="";
+  for(const k in obj){const c=obj[k];
+    const row=document.createElement("div");row.className="comp";
+    const step=c.max<=6?0.1:(c.max<=20?0.5:1);
+    row.innerHTML=`<div class="comp-head"><span class="dot" style="background:${c.color}"></span>
+      <div class="comp-name">${c.name}<div class="comp-sub">${c.sub}</div></div>
+      <button class="info-btn" data-sci="${k}">i</button></div>
+      <div class="slider-row"><input type="range" min="0" max="${c.max}" step="${step}" value="${c.vol}" data-key="${k}">
+      <span class="val" id="v_${k}">${c.vol} <small>mL</small></span></div>
+      <div class="sci" id="sci_${k}">${c.sci}</div>`;
+    cont.appendChild(row);}
+}
+function bindControls(){
+  document.querySelectorAll('input[type=range][data-key]').forEach(inp=>{
+    inp.addEventListener('input',()=>{const k=inp.dataset.key,v=parseFloat(inp.value);
+      (COMP[k]||OPT[k]).vol=v;document.getElementById('v_'+k).innerHTML=`${v} <small>mL</small>`;update();});});
+  document.querySelectorAll('.info-btn').forEach(b=>b.addEventListener('click',()=>
+    document.getElementById('sci_'+b.dataset.sci).classList.toggle('open')));
+}
+function syncSliders(){document.querySelectorAll('input[type=range][data-key]').forEach(inp=>{
+  const k=inp.dataset.key,v=(COMP[k]||OPT[k]).vol;inp.value=v;document.getElementById('v_'+k).innerHTML=`${v} <small>mL</small>`;});}
+
+const colorFor=p=>p<35?'var(--red)':p<65?'var(--amber)':'var(--lime)';
+
+function update(){
+  const m=comp(); const eff=efficacy(m); const effPct=eff*100;
+  // efficacy
+  document.getElementById('effVal').textContent=effPct.toFixed(effPct>=99?1:0)+'%';
+  document.getElementById('effBar').style.width=effPct+'%';
+  document.getElementById('effBar').style.background=colorFor(effPct);
+  document.getElementById('effNote').textContent =
+      mode==='wash'  ? (use.rinse?`espuma + frotar ${use.scrub}s + enjuague`:'⚠ sin enjuague no se arrastran los microbios')
+    : mode==='visc'  ? (use.rinse?`BAC ${m.bacF.toFixed(2)}% (contacto) + frotar ${use.scrub}s + enjuague`:`⚠ sin enjuague: solo actúa el BAC (${m.bacF.toFixed(2)}%) por contacto`)
+    :                  `gel evapora · sin agua · alcohol ${m.alcF.toFixed(0)}%`+(m.bacF>0?` + BAC ${m.bacF.toFixed(2)}%`:'');
+  // kid
+  document.getElementById('kidVal').textContent=m.kid.toFixed(0)+'/100';
+  document.getElementById('kidBar').style.width=m.kid+'%';
+  document.getElementById('kidBar').style.background=colorFor(m.kid);
+  // skin
+  document.getElementById('skinVal').textContent=m.skin.toFixed(0)+'/100';
+  document.getElementById('skinBar').style.width=m.skin+'%';
+  document.getElementById('skinBar').style.background=colorFor(m.skin);
+  // aroma
+  document.getElementById('aromaVal').textContent=m.aroma.toFixed(0)+'/100';
+  document.getElementById('aromaBar').style.width=m.aroma+'%';
+  document.getElementById('aromaBar').style.background=colorFor(m.aroma);
+  // visc
+  document.getElementById('viscVal').textContent=m.visc.toFixed(1);
+  document.getElementById('viscBar').style.width=clamp(m.visc/40*100,0,100)+'%';
+  if(mode==='visc'){
+    const ok=(m.visc>=12&&m.visc<=34);
+    document.getElementById('viscBar').style.background=ok?'var(--lime)':'var(--amber)';
+    document.getElementById('foamChip').innerHTML=ok
+      ?'<span class="chip ok">✓ cuerpo de jabón viscoso</span>'
+      :'<span class="chip bad">✗ '+(m.visc<12?'muy líquido — añade sal':'demasiado espeso')+'</span>';
+  } else if(mode==='leaveon'){
+    const ok=(m.visc>=6&&m.visc<=30);
+    document.getElementById('viscBar').style.background=ok?'var(--lime)':'var(--amber)';
+    document.getElementById('foamChip').innerHTML=ok
+      ?'<span class="chip ok">✓ gel aplicable</span>'
+      :'<span class="chip bad">✗ '+(m.visc<6?'muy líquido':'demasiado espeso')+'</span>';
+  } else {
+    document.getElementById('viscBar').style.background=m.visc<22?'var(--lime)':'var(--red)';
+    document.getElementById('foamChip').innerHTML=m.foamReady
+      ?'<span class="chip ok">✓ espumable en dispensador</span>'
+      :'<span class="chip bad">✗ '+(m.surfPct<=0?'falta surfactante':'muy espesa para espuma')+'</span>';
+  }
+  // alcohol
+  document.getElementById('alcVal').textContent=m.alcF.toFixed(1)+'%';
+  const ab=document.getElementById('alcBar');ab.style.width=clamp(m.alcF,0,100)+'%';
+  ab.style.background=(m.alcF>=60&&m.alcF<=80)?'var(--lime)':(m.alcF>=45?'var(--amber)':(m.alcF>0?'var(--cyan)':'var(--txt-faint)'));
+  // total
+  document.getElementById('totVal').textContent=m.total.toFixed(0)+' mL';
+  document.getElementById('ratioNote').textContent=`alcohol ${COMP.alcohol.vol} · jabón ${COMP.jabon.vol} · BAC ${m.bacF.toFixed(2)}% · agua ${OPT.agua.vol} · sal ${OPT.sal.vol} mL`;
+  buildRecos(m,effPct);
+  return {m,eff,effPct};
+}
+
+/* ===== RECOMENDACIONES ===== */
+function buildRecos(m,effPct){
+  const r=[];
+  if(mode==='wash'){
+    if(!use.rinse) r.push(['bad','✕',`<b>Sin enjuague no funciona.</b> En modo lavado, los microbios se despegan con el jabón pero se eliminan al <b>enjuagar con agua</b>. Activa el enjuague.`]);
+    else if(effPct>=99) r.push(['ok','★',`<b>${effPct.toFixed(1)}% en un solo lavado</b>, sin alcohol: suave, apto para niños y huele bien. Aquí el agua hace el trabajo, no un químico agresivo.`]);
+    else if(effPct>=90) r.push(['ok','✓',`${effPct.toFixed(0)}% por lavado. Sube el <b>frotado a 20–30 s</b> para superar el 99%.`]);
+    else r.push(['warn','!',`${effPct.toFixed(0)}%: poco arrastre. Asegura suficiente <b>jabón</b> (espuma abundante) y frota más tiempo.`]);
+    if(m.surfPct<3) r.push(['warn','!',`Poco jabón: la espuma no alcanza a despegar bien la flora. Sube el jabón cítrico (≈12–15 mL/100).`]);
+    if(use.scrub<15) r.push(['info','i',`El frotado de <b>${use.scrub}s</b> es corto. El estándar de salud son 20–30 s: ahí saltas de ~94% a >99%.`]);
+  } else if(mode==='visc'){
+    if(m.bacF<0.05&&m.surfPct<3) r.push(['bad','✕',`<b>Ni química ni arrastre.</b> Un jabón viscoso antibacterial necesita <b>BAC ≈0.13%</b> (germicida) y tensioactivos (betaína/cetrimonio) para limpiar. Agrega ambos.`]);
+    else if(effPct>=99) r.push(['ok','★',`<b>${effPct.toFixed(1)}% por uso.</b> Doble acción correcta: el BAC mata por contacto y el frotado + enjuague arrastran. Ese es el balance de un buen jabón antibacterial.`]);
+    else if(effPct>=90) r.push(['ok','✓',`${effPct.toFixed(0)}% por uso. Para cruzar el 99% sube un poco el frotado o ajusta el <b>BAC hacia 0.13%</b>.`]);
+    else r.push(['warn','!',`${effPct.toFixed(0)}%: falta acción. Revisa que el <b>BAC</b> llegue a ~0.13% y que haya suficiente tensioactivo para arrastrar.`]);
+    if(m.bacF>0&&m.bacF<0.10) r.push(['warn','!',`BAC en <b>${m.bacF.toFixed(2)}%</b>: por debajo del 0.13% el cuaternario pierde poder germicida. Súbelo un poco.`]);
+    else if(m.bacF>=0.10&&m.bacF<=0.16) r.push(['ok','✓',`BAC en <b>${m.bacF.toFixed(2)}%</b>: en el rango germicida de la norma OTC (0.13%).`]);
+    else if(m.bacF>0.2) r.push(['warn','!',`BAC en <b>${m.bacF.toFixed(2)}%</b>: más no mata mejor y empieza a irritar. 0.13% es suficiente.`]);
+    if(!use.rinse) r.push(['info','i',`Es un jabón <b>de enjuague</b>: sin agua solo cuenta la muerte química del BAC, no el arrastre. Enjuaga para el efecto completo.`]);
+    if(m.visc<12&&m.surfPct>0) r.push(['info','i',`Mezcla aguada (${m.visc.toFixed(0)} cP). Para el cuerpo viscoso característico añade un poco de <b>sal</b> (ajusta la curva con los tensioactivos).`]);
+  } else {
+    if(m.alcF<60&&m.bacF<0.10) r.push(['bad','✕',`<b>No desinfecta como gel.</b> Sin enjuague mata el alcohol (mínimo 60%, ahora ${m.alcF.toFixed(0)}%) o el <b>BAC a 0.13%</b> (sanitizante sin alcohol). Sube uno de los dos.`]);
+    else if(m.alcF<60&&m.bacF>=0.10) r.push(['ok','✓',`Sanitizante <b>sin alcohol</b> a base de BAC ${m.bacF.toFixed(2)}% (${effPct.toFixed(0)}% por uso): más suave y apto para niños que un gel de alcohol.`]);
+    else if(m.alcF<=80) r.push(['ok','✓',`Alcohol ${m.alcF.toFixed(0)}%: punto bactericida del gel (${effPct.toFixed(0)}% por uso). Pero reseca y no es apto para niños.`]);
+    else r.push(['warn','!',`Alcohol ${m.alcF.toFixed(0)}%: muy alto, se evapora antes de actuar y reseca. Baja a ~70% con agua.`]);
+  }
+  // transversales
+  if(m.chelatePct>0) r.push(['info','i',`<b>EDTA</b> presente: el quelante mejora el desempeño en agua dura y estabiliza el producto.`]);
+  if(m.phPct>0) r.push(['ok','✓',`<b>Ácido cítrico</b> ajustando el pH: mejor tolerancia para la piel.`]);
+  if(OPT.colorante.vol>0) r.push(['info','i',`Los <b>colorantes</b> solo dan color: no afectan limpieza ni eficacia (por eso no mueven las métricas).`]);
+  if(m.kid<55) r.push(['warn','!',`<b>Poco apto para menores</b> (${m.kid.toFixed(0)}/100): reduce alcohol/peróxido/árbol de té. Para niños, lo ideal es lavado de enjuague sin alcohol.`]);
+  else if(mode!=='leaveon'&&m.kid>=80&&use.rinse) r.push(['ok','✓',`Apto para menores (${m.kid.toFixed(0)}/100): sin alcohol fuerte ni irritantes.`]);
+  if(m.skin<55) r.push(['warn','!',`Va a resecar (${m.skin.toFixed(0)}/100). Añade <b>glicerina</b>, <b>aloe gel</b> o <b>pantenol</b>.`]);
+  else if(OPT.pantenol.vol===0) r.push(['info','i',`Tip: un toque de <b>pantenol</b> (provit. B5) deja las manos más suaves y reparadas.`]);
+  if(COMP.aloeDrink.vol>0) r.push(['warn','!',`La <b>bebida de aloe</b> tiene azúcar: pegajosa, alimenta bacterias y resta espuma. Cámbiala por agua + aloe gel.`]);
+  if(mode==='wash'&&!m.foamReady&&m.surfPct>0) r.push(['warn','!',`Mezcla muy espesa (${m.visc.toFixed(0)} cP) para el dispensador de espuma. Reduce aloe gel/glicerina/sal o añade agua.`]);
+  if(m.aroma<40) r.push(['warn','!',`Domina la nota medicinal. Sube un poco el aroma cítrico (jabón, fragancia o 2–3 gotas de aceite esencial).`]);
+  else if(m.aroma>=65) r.push(['ok','✓',`Buen perfil de aroma cítrico.`]);
+  if(OPT.aceite.vol>2||m.teaPct>1) r.push(['warn','!',`Demasiado aceite esencial/árbol de té: riesgo de irritación y fotosensibilidad. Menos es más.`]);
+
+  const list=document.getElementById('recoList');list.innerHTML="";
+  r.slice(0,8).forEach(([lvl,ic,txt])=>{const d=document.createElement('div');d.className='reco '+lvl;
+    d.innerHTML=`<div class="reco-icon">${ic}</div><div>${txt}</div>`;list.appendChild(d);});
+}
+
+/* ===== RECETAS ===== */
+function zeroNew(){COMP.bac.vol=0;COMP.cetrimonium.vol=0;COMP.betaina.vol=0;
+  OPT.sal.vol=0;OPT.acidoCitrico.vol=0;OPT.edta.vol=0;OPT.fragancia.vol=0;OPT.colorante.vol=0;}
+function loadWash(){
+  COMP.peroxido.vol=0;COMP.alcohol.vol=0;COMP.aloeDrink.vol=0;COMP.jabon.vol=14;zeroNew();
+  OPT.agua.vol=78;OPT.glicerina.vol=2.5;OPT.aloeGel.vol=4;OPT.aceite.vol=0.5;OPT.arbolTe.vol=0.6;OPT.pantenol.vol=0.4;
+  setMode('wash');use.pumps=1;use.scrub=25;use.rinse=true;syncUse();syncSliders();update();
+}
+function loadGel(){
+  COMP.peroxido.vol=4;COMP.alcohol.vol=77;COMP.aloeDrink.vol=0;COMP.jabon.vol=2;zeroNew();
+  OPT.agua.vol=13.6;OPT.glicerina.vol=2;OPT.aloeGel.vol=1;OPT.aceite.vol=0.4;OPT.arbolTe.vol=0;OPT.pantenol.vol=0;
+  setMode('leaveon');use.pumps=2;syncUse();syncSliders();update();
+}
+function loadVisc(){
+  // jabón viscoso antibacterial tipo BAC 0.13% (no espumoso)
+  COMP.peroxido.vol=0;COMP.alcohol.vol=0;COMP.aloeDrink.vol=0;COMP.jabon.vol=0;
+  COMP.bac.vol=1.3;COMP.cetrimonium.vol=1.5;COMP.betaina.vol=5;
+  OPT.agua.vol=86;OPT.glicerina.vol=3;OPT.aloeGel.vol=0;OPT.aceite.vol=0;OPT.arbolTe.vol=0;OPT.pantenol.vol=0.5;
+  OPT.sal.vol=1.2;OPT.acidoCitrico.vol=0.3;OPT.edta.vol=0.2;OPT.fragancia.vol=0.5;OPT.colorante.vol=0.1;
+  setMode('visc');use.pumps=1;use.scrub=20;use.rinse=true;syncUse();syncSliders();update();
+}
+
+/* ===== MODO + USO ===== */
+function setMode(mD){
+  mode=mD;
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mD));
+  const label=mD==='wash'?'lavado en espuma':mD==='visc'?'jabón viscoso (no espumoso)':'gel sin enjuague';
+  document.getElementById('modeBadge').innerHTML='Modo: <b>'+label+'</b>';
+  document.getElementById('applyBtn').textContent=mD==='leaveon'?'▸ Aplicar gel':'▸ Lavar manos';
+  const dis=mD==='leaveon';
+  document.getElementById('scrubRow').classList.toggle('disabled',dis);
+  document.getElementById('rinseRow').classList.toggle('disabled',dis);
+  document.getElementById('scrub').disabled=dis;
+}
+function syncUse(){
+  document.getElementById('pumps').value=use.pumps;
+  document.getElementById('pumpVal').textContent=use.pumps+(use.pumps===1?' bombeo':' bombeos');
+  document.getElementById('scrub').value=use.scrub;
+  document.getElementById('scrubVal').textContent=use.scrub+' s';
+  document.getElementById('rinseToggle').classList.toggle('on',use.rinse);
+}
+
+/* ===== CANVAS ===== */
+const canvas=document.getElementById('stage'),ctx=canvas.getContext('2d');
+let W,H,DPR,bacteria=[],pores=[],cells=[],foam=null,rinse=null;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2);const rc=canvas.getBoundingClientRect();
+  W=rc.width;H=rc.height;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);buildScenery();}
+function buildScenery(){cells=[];pores=[];
+  for(let i=0;i<46;i++)cells.push({x:Math.random()*W,y:Math.random()*H,r:30+Math.random()*55,hue:18+Math.random()*14,a:0.04+Math.random()*0.05});
+  for(let i=0;i<6;i++)pores.push({x:60+Math.random()*(W-120),y:60+Math.random()*(H-120),r:9+Math.random()*7});}
+function spawn(){bacteria=[];
+  for(const sk in SPECIES){const sp=SPECIES[sk];let placed=0;
+    while(placed<sp.n){let cx,cy;
+      if(sk==='acnes'&&pores.length){const p=pores[Math.floor(Math.random()*pores.length)];cx=p.x+(Math.random()-0.5)*p.r*1.6;cy=p.y+(Math.random()-0.5)*p.r*1.6;}
+      else{cx=40+Math.random()*(W-80);cy=40+Math.random()*(H-80);}
+      const cs=sk==='acnes'?1:(2+Math.floor(Math.random()*4));
+      for(let j=0;j<cs&&placed<sp.n;j++){bacteria.push({sp:sk,color:sp.color,shape:sp.shape,resist:sp.resist,
+        bx:cx+(Math.random()-0.5)*16,by:cy+(Math.random()-0.5)*16,x:0,y:0,
+        r:sp.shape==='rod'?(5+Math.random()*2):(3.4+Math.random()*1.6),len:sp.shape==='rod'?(11+Math.random()*5):0,
+        ang:Math.random()*Math.PI,phase:Math.random()*Math.PI*2,vx:(Math.random()-0.5),alive:true,deathT:0,washed:false,scale:1,alpha:1});placed++;}}}}
+function drawSkin(){const g=ctx.createRadialGradient(W*0.5,H*0.42,30,W*0.5,H*0.5,W*0.75);
+  g.addColorStop(0,'#3a241a');g.addColorStop(0.55,'#2a180f');g.addColorStop(1,'#160c07');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  cells.forEach(c=>{const cg=ctx.createRadialGradient(c.x,c.y,0,c.x,c.y,c.r);cg.addColorStop(0,`hsla(${c.hue},45%,55%,${c.a})`);cg.addColorStop(1,'transparent');ctx.fillStyle=cg;ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,7);ctx.fill();});
+  pores.forEach(p=>{const pg=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*1.8);pg.addColorStop(0,'rgba(10,4,2,0.85)');pg.addColorStop(0.6,'rgba(40,20,12,0.4)');pg.addColorStop(1,'transparent');ctx.fillStyle=pg;ctx.beginPath();ctx.arc(p.x,p.y,p.r*1.8,0,7);ctx.fill();});}
+function shade(hex,amt){let c=hex.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');
+  return`rgb(${clamp(parseInt(c.slice(0,2),16)+amt,0,255)},${clamp(parseInt(c.slice(2,4),16)+amt,0,255)},${clamp(parseInt(c.slice(4,6),16)+amt,0,255)})`;}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawBac(b,t){ctx.save();ctx.globalAlpha=b.alpha;
+  if(b.shape==='coccus'){const g=ctx.createRadialGradient(b.x-b.r*0.35,b.y-b.r*0.35,b.r*0.15,b.x,b.y,b.r*b.scale);
+    g.addColorStop(0,'#fff');g.addColorStop(0.25,b.color);g.addColorStop(1,shade(b.color,-40));ctx.fillStyle=g;
+    ctx.beginPath();ctx.arc(b.x,b.y,b.r*b.scale,0,7);ctx.fill();ctx.strokeStyle=shade(b.color,-55);ctx.lineWidth=0.6;ctx.stroke();}
+  else{ctx.translate(b.x,b.y);ctx.rotate(b.ang+Math.sin(t*0.001+b.phase)*0.15);const L=b.len*b.scale,r=b.r*b.scale;
+    const g=ctx.createLinearGradient(-L/2,0,L/2,0);g.addColorStop(0,shade(b.color,-30));g.addColorStop(0.5,b.color);g.addColorStop(1,shade(b.color,-30));
+    ctx.fillStyle=g;roundRect(-L/2,-r,L,r*2,r);ctx.fill();ctx.fillStyle='rgba(255,255,255,0.28)';roundRect(-L/2+1,-r+1,L-2,r*0.7,r*0.5);ctx.fill();}
+  ctx.restore();}
+function drawSweep(s,t,col,bcol){if(!s)return;const p=(t-s.start)/s.dur;if(p>=1)return null;
+  const x=p*(W+160)-80;const g=ctx.createLinearGradient(x-90,0,x+30,0);
+  g.addColorStop(0,col+'0)');g.addColorStop(0.5,col+(s.op||'0.5')+')');g.addColorStop(1,col+'0)');ctx.fillStyle=g;ctx.fillRect(x-90,0,120,H);
+  ctx.save();for(const bb of s.bub){const bx=x-bb.off;if(bx<-10||bx>W+10)continue;ctx.globalAlpha=0.5*(1-p*0.4);
+    ctx.fillStyle=bcol;ctx.beginPath();ctx.arc(bx,bb.y,bb.r,0,7);ctx.fill();}ctx.restore();return s;}
+function vignette(){const v=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,W*0.72);v.addColorStop(0,'transparent');v.addColorStop(1,'rgba(0,0,0,0.55)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);}
+function loop(t){ctx.clearRect(0,0,W,H);drawSkin();let alive=0;const cnt={epi:0,aureus:0,micro:0,acnes:0};
+  bacteria.forEach(b=>{
+    if(b.alive){b.x=b.bx+Math.sin(t*0.0015+b.phase)*2.2;b.y=b.by+Math.cos(t*0.0013+b.phase*1.3)*2.2;alive++;cnt[b.sp]++;drawBac(b,t);}
+    else if(b.deathT){const dur=b.washed?1000:650;const dp=clamp((t-b.deathT)/dur,0,1);
+      if(b.washed){b.alpha=1-dp;b.x=b.bx+b.vx*60*dp;b.y=b.by+dp*dp*200;}
+      else{b.scale=1-dp*0.7;b.alpha=1-dp;b.x=b.bx;b.y=b.by;}
+      if(dp<1)drawBac(b,t);}});
+  foam=drawSweep(foam,t,'rgba(225,248,238,','rgba(255,255,255,0.7)');
+  rinse=drawSweep(rinse,t,'rgba(150,210,245,','rgba(200,235,255,0.8)');
+  vignette();
+  document.getElementById('liveCount').textContent=alive;updateLegend(cnt);requestAnimationFrame(loop);}
+function updateLegend(c){const lg=document.getElementById('legend');
+  if(!lg.dataset.built){lg.innerHTML=Object.keys(SPECIES).map(k=>`<div class="legend-item" title="${SPECIES[k].desc}"><span class="lg-dot" style="background:${SPECIES[k].color}"></span>${SPECIES[k].name}<span id="lg_${k}">0</span></div>`).join('');lg.dataset.built=1;}
+  for(const k in c){const e=document.getElementById('lg_'+k);if(e)e.textContent=c[k];}}
+
+/* ===== APLICAR ===== */
+function apply(){
+  const {m,eff,effPct}=update();
+  const kn=document.getElementById('killNum');
+  kn.innerHTML=`${effPct.toFixed(effPct>=99?1:0)}%<small>reducción microbiana</small>`;
+  kn.style.color=colorFor(effPct);
+  const now=performance.now();
+  foam={start:now,dur:1300,op:'0.55',bub:[]};for(let i=0;i<60;i++)foam.bub.push({off:Math.random()*90,y:Math.random()*H,r:1.5+Math.random()*4});
+  const washing=(mode!=='leaveon'&&use.rinse);
+  if(washing){rinse={start:now+700,dur:1500,op:'0.45',bub:[]};for(let i=0;i<50;i++)rinse.bub.push({off:Math.random()*90,y:Math.random()*H,r:1.5+Math.random()*5});}
+  bacteria.forEach(b=>{if(!b.alive)return;
+    const pKill=eff*b.resist;
+    if(Math.random()<pKill){
+      const delay=(b.bx/W)*900+(washing?900:200)+Math.random()*300;
+      setTimeout(()=>{if(b.alive){b.alive=false;b.deathT=performance.now();b.washed=washing;}},delay);}});
+}
+
+/* ===== INIT ===== */
+buildSliders(COMP,document.getElementById('components'));
+buildSliders(OPT,document.getElementById('optionals'));
+bindControls();resize();spawn();
+syncUse();update();requestAnimationFrame(loop);
+
+window.addEventListener('resize',()=>{resize();spawn();});
+document.getElementById('applyBtn').addEventListener('click',apply);
+document.getElementById('resetBtn').addEventListener('click',()=>{spawn();
+  document.getElementById('killNum').innerHTML='—<small>reducción microbiana</small>';
+  document.getElementById('killNum').style.color='var(--txt-dim)';});
+document.getElementById('rxWash').addEventListener('click',loadWash);
+document.getElementById('rxVisc').addEventListener('click',loadVisc);
+document.getElementById('rxGel').addEventListener('click',loadGel);
+document.querySelectorAll('#modeSeg button').forEach(b=>b.addEventListener('click',()=>{setMode(b.dataset.mode);update();}));
+document.getElementById('pumps').addEventListener('input',e=>{use.pumps=+e.target.value;
+  document.getElementById('pumpVal').textContent=use.pumps+(use.pumps===1?' bombeo':' bombeos');update();});
+document.getElementById('scrub').addEventListener('input',e=>{use.scrub=+e.target.value;
+  document.getElementById('scrubVal').textContent=use.scrub+' s';update();});
+document.getElementById('rinseToggle').addEventListener('click',()=>{use.rinse=!use.rinse;
+  document.getElementById('rinseToggle').classList.toggle('on',use.rinse);update();});
+</script>
+</body>
+</html>
